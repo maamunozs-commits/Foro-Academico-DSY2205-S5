@@ -1,12 +1,10 @@
 # Interfaz de Foro Académico
 
-La interfaz utiliza Angular 21 y la cuadrícula de Bootstrap. Los componentes de cuenta, portada, editor, detalle y moderación consumen las colecciones de `EstadoForo`. Los cambios persisten en el navegador y cada pestaña conserva su propia sesión.
+Cliente Angular de la Experiencia 3 de Desarrollo Full Stack III. Usa los tres servicios de la aplicación mediante el proxy configurado en `proxy.conf.json` y se sirve con Nginx cuando se ejecuta en Docker.
 
-Para compilar desde esta carpeta:
+- `npm ci` instala las dependencias.
+- `npm start` abre la interfaz local en `http://localhost:4200`.
+- `npm run build` genera la compilación de producción.
+- `npm test -- --no-watch` ejecuta Jasmine con Karma y genera la cobertura en `coverage/frontend`.
 
-```shell
-npm ci
-npm run build
-```
-
-La ejecución general con Docker y la verificación de las API se describen en el [README del proyecto](../README.md).
+[Instrucciones del entorno completo y del análisis SonarQube](../README.md)

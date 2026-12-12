@@ -50,8 +50,9 @@ public final class DatosForo {
             Long autorId,
             String autorNombre,
             LocalDateTime fechaCreacion,
-            LocalDateTime fechaActualizacion) {
-        public static RespuestaTema desde(Tema tema) {
+            LocalDateTime fechaActualizacion,
+            long cantidadComentarios) {
+        public static RespuestaTema desde(Tema tema, long cantidadComentarios) {
             return new RespuestaTema(
                     tema.getId(),
                     tema.getTitulo(),
@@ -61,7 +62,8 @@ public final class DatosForo {
                     tema.getAutorId(),
                     tema.getAutorNombre(),
                     tema.getFechaCreacion(),
-                    tema.getFechaActualizacion());
+                    tema.getFechaActualizacion(),
+                    cantidadComentarios);
         }
     }
 

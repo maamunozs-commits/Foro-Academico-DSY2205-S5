@@ -30,12 +30,26 @@ public class GestionVisibilidad {
 
     @Transactional(readOnly = true)
     public List<Contenido> temas(int pagina) {
-        if (pagina < 0) {
-            throw new ExcepcionNegocio(HttpStatus.BAD_REQUEST, "La página no puede ser negativa");
-        }
-        return temas.findAll(PageRequest.of(pagina, 25, Sort.by(Sort.Direction.DESC, "id")))
+        return temas.findAll(pagina(pagina))
                 .map(t -> new Contenido(t.getId(), null, t.getTitulo(), t.getAutorNombre(), t.isOculto()))
                 .getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Contenido> comentarios(int pagina) {
+        return comentarios.findAll(pagina(pagina))
+                .map(c -> new Contenido(c.getId(), c.getTema().getId(), c.getContenido(), c.getAutorNombre(), c.isOculto()))
+                .getContent();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Historial> historial() {
+        return decisiones.findAll(pagina(0)).map(DecisionModeracion::historial).getContent();
+    }
+
+    private PageRequest pagina(int indice) {
+        if (indice < 0) throw new ExcepcionNegocio(HttpStatus.BAD_REQUEST, "La página no puede ser negativa");
+        return PageRequest.of(indice, 25, Sort.by(Sort.Direction.DESC, "id"));
     }
 
     @Transactional(readOnly = true)

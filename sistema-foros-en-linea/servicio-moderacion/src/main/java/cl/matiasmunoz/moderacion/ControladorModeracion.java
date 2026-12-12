@@ -23,6 +23,16 @@ public class ControladorModeracion {
         return foro.temas(pagina, sesion);
     }
 
+    @GetMapping("/comentarios")
+    public List<Contenido> comentarios(@RequestParam(defaultValue = "0") int pagina, @AuthenticationPrincipal Jwt sesion) {
+        return foro.comentarios(pagina, sesion);
+    }
+
+    @GetMapping("/historial")
+    public List<Historial> historial(@AuthenticationPrincipal Jwt sesion) {
+        return foro.historial(sesion);
+    }
+
     @GetMapping("/{temaId}/comentarios")
     public List<Contenido> comentarios(@PathVariable Long temaId, @AuthenticationPrincipal Jwt sesion) {
         return foro.comentarios(temaId, sesion);

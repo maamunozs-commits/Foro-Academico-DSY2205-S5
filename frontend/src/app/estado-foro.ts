@@ -1,166 +1,142 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { Accion, Comentario, Credencial, Cuenta, Tema, claveDemostracion, comentariosBase, cuentasBase, temasBase } from './modelo';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
+import { firstValueFrom, Observable } from 'rxjs';
+import { Categoria, Comentario, ContenidoModerable, ContenidoTema, Cuenta, Decision, PaginaTemas, Tema, TipoContenido } from './modelo';
 
-interface Datos {
-  cuentas: Cuenta[];
-  temas: Tema[];
-  comentarios: Comentario[];
-  acciones: Accion[];
+interface Sesion {
+  token: string;
+  usuario: Cuenta;
 }
 
-type ContenidoTema = Pick<Tema, 'categoria' | 'titulo' | 'texto'>;
-const claveDatos = 'foro-academico-s5-datos';
-const claveSesion = 'foro-academico-s5-cuenta';
+const claveSesion = 'foro-academico-s8-sesion';
+const usuarios = '/api/usuarios';
+const temas = '/api/temas';
+const moderacion = '/api/moderacion/temas';
 
-function leerDatos(): Datos {
-  try {
-    const guardado = localStorage.getItem(claveDatos);
-    if (guardado) return JSON.parse(guardado) as Datos;
-  } catch {
-    localStorage.removeItem(claveDatos);
+export function mensajeApi(error: unknown, alternativa: string) {
+  if (error instanceof HttpErrorResponse && error.status > 0 && error.status < 500) {
+    const mensaje = error.error?.mensaje;
+    if (typeof mensaje === 'string') return mensaje;
   }
-  return { cuentas: cuentasBase, temas: temasBase, comentarios: comentariosBase, acciones: [] };
-}
-
-async function derivar(clave: string, sal: string): Promise<string> {
-  const codificador = new TextEncoder();
-  const material = await crypto.subtle.importKey('raw', codificador.encode(clave), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: codificador.encode(sal), iterations: 100000 },
-    material, 256,
-  );
-  return Array.from(new Uint8Array(bits), octeto => octeto.toString(16).padStart(2, '0')).join('');
-}
-
-async function proteger(clave: string): Promise<Credencial> {
-  const sal = crypto.randomUUID();
-  return { sal, hash: await derivar(clave, sal) };
+  return alternativa;
 }
 
 @Injectable({ providedIn: 'root' })
 export class EstadoForo {
-  private readonly datos = signal(leerDatos());
-  private readonly sesion = signal(sessionStorage.getItem(claveSesion));
-  readonly cuenta = computed(() => this.datos().cuentas.find(cuenta => cuenta.id === this.sesion()));
-  readonly temas = computed(() => this.datos().temas);
-  readonly comentarios = computed(() => this.datos().comentarios);
-  readonly acciones = computed(() => this.datos().acciones);
-  readonly visibles = computed(() => this.temas().filter(tema => !tema.oculto));
+  private readonly http = inject(HttpClient);
+  private readonly identidad = signal<Cuenta | undefined>(undefined);
+  private token = sessionStorage.getItem(claveSesion);
+  readonly cuenta = this.identidad.asReadonly();
 
-  nombre(id: string) {
-    return this.datos().cuentas.find(cuenta => cuenta.id === id)?.nombre ?? 'Usuario';
+  async restaurar() {
+    if (!this.token) return;
+    try {
+      this.identidad.set(await this.privado(headers => this.http.get<Cuenta>(usuarios + '/actual', { headers })));
+    } catch {
+      this.salir();
+    }
   }
 
-  cuentaPorCorreo(correo: string) {
-    return this.datos().cuentas.find(cuenta => cuenta.correo === correo.trim().toLowerCase());
-  }
-
-  async ingresar(correo: string, clave: string) {
-    const cuenta = this.cuentaPorCorreo(correo);
-    if (!cuenta) return false;
-    const credencial = cuenta.credencial;
-    const coincide = credencial ? await derivar(clave, credencial.sal) === credencial.hash : clave === claveDemostracion;
-    if (!coincide) return false;
-    sessionStorage.setItem(claveSesion, cuenta.id);
-    this.sesion.set(cuenta.id);
-    return true;
+  async ingresar(correo: string, contrasena: string) {
+    const sesion = await firstValueFrom(this.http.post<Sesion>('/api/sesiones', { correo: correo.trim(), contrasena }));
+    this.token = sesion.token;
+    sessionStorage.setItem(claveSesion, sesion.token);
+    this.identidad.set(sesion.usuario);
   }
 
   salir() {
+    this.token = null;
     sessionStorage.removeItem(claveSesion);
-    this.sesion.set(null);
+    this.identidad.set(undefined);
   }
 
-  async registrar(nombre: string, correo: string, clave: string) {
-    const credencial = await proteger(clave);
-    if (this.cuentaPorCorreo(correo)) return false;
-    this.guardar(datos => ({
-      ...datos, cuentas: [...datos.cuentas, {
-        id: crypto.randomUUID(), nombre: nombre.trim(), correo: correo.trim().toLowerCase(), rol: 'USUARIO', credencial,
-      }],
-    }));
-    return true;
+  registrar(nombre: string, correo: string, contrasena: string) {
+    return firstValueFrom(this.http.post<Cuenta>(usuarios + '/registro', { nombre: nombre.trim(), correo: correo.trim(), contrasena }));
   }
 
-  async actualizarClave(id: string, clave: string) {
-    const credencial = await proteger(clave);
-    this.guardar(datos => ({
-      ...datos, cuentas: datos.cuentas.map(cuenta => cuenta.id === id ? { ...cuenta, credencial } : cuenta),
-    }));
+  solicitarCodigo(correo: string) {
+    return firstValueFrom(this.http.post<void>(usuarios + '/recuperacion', { correo: correo.trim() }));
   }
 
-  actualizarPerfil(nombre: string, correo: string) {
-    const actual = this.cuenta();
-    const coincidencia = this.cuentaPorCorreo(correo);
-    if (!actual || (coincidencia && coincidencia.id !== actual.id)) return false;
-    this.guardar(datos => ({
-      ...datos, cuentas: datos.cuentas.map(cuenta => cuenta.id === actual.id
-        ? { ...cuenta, nombre: nombre.trim(), correo: correo.trim().toLowerCase() } : cuenta),
-    }));
-    return true;
+  actualizarClave(correo: string, codigo: string, contrasena: string) {
+    return firstValueFrom(this.http.post<void>(usuarios + '/recuperacion/confirmar', { correo: correo.trim(), codigo, contrasena }));
   }
 
-  publicar(contenido: ContenidoTema, id?: string) {
-    const cuenta = this.cuenta();
-    if (!cuenta) return undefined;
-    const texto = { ...contenido, titulo: contenido.titulo.trim(), texto: contenido.texto.trim() };
-    if (id) {
-      if (!this.visibles().some(tema => tema.id === id && tema.autor === cuenta.id)) return undefined;
-      this.guardar(datos => ({
-        ...datos, temas: datos.temas.map(tema => tema.id === id ? { ...tema, ...texto } : tema),
-      }));
-      return id;
+  async actualizarPerfil(id: number, nombre: string, correo: string) {
+    const cuenta = await this.privado(headers => this.http.put<Cuenta>(usuarios + '/' + id,
+      { nombre: nombre.trim(), correo: correo.trim() }, { headers }));
+    this.identidad.set(cuenta);
+    return cuenta;
+  }
+
+  async eliminarCuenta(id: number) {
+    await this.privado(headers => this.http.delete<void>(usuarios + '/' + id, { headers }));
+    this.salir();
+  }
+
+  categorias() {
+    return firstValueFrom(this.http.get<Categoria[]>('/api/categorias'));
+  }
+
+  buscar(texto: string, categoriaId: number | null, pagina: number) {
+    const params = { texto: texto.trim(), pagina, tamano: 12, ...(categoriaId === null ? {} : { categoriaId }) };
+    return this.http.get<PaginaTemas>(temas, { params });
+  }
+
+  tema(id: number) {
+    return firstValueFrom(this.http.get<Tema>(temas + '/' + id));
+  }
+
+  comentarios(id: number) {
+    return firstValueFrom(this.http.get<Comentario[]>(temas + '/' + id + '/comentarios'));
+  }
+
+  publicar(contenido: ContenidoTema, id?: number) {
+    const datos = { ...contenido, titulo: contenido.titulo.trim(), contenido: contenido.contenido.trim() };
+    return this.privado(headers => id === undefined
+      ? this.http.post<Tema>(temas, datos, { headers })
+      : this.http.put<Tema>(temas + '/' + id, datos, { headers }));
+  }
+
+  eliminarTema(id: number) {
+    return this.privado(headers => this.http.delete<void>(temas + '/' + id, { headers }));
+  }
+
+  enviarComentario(temaId: number, texto: string, id?: number) {
+    const ruta = temas + '/' + temaId + '/comentarios';
+    const datos = { contenido: texto.trim() };
+    return this.privado(headers => id === undefined
+      ? this.http.post<Comentario>(ruta, datos, { headers })
+      : this.http.put<Comentario>(ruta + '/' + id, datos, { headers }));
+  }
+
+  eliminarComentario(temaId: number, id: number) {
+    return this.privado(headers => this.http.delete<void>(temas + '/' + temaId + '/comentarios/' + id, { headers }));
+  }
+
+  contenidoModerable(tipo: TipoContenido, pagina: number) {
+    const ruta = tipo === 'Tema' ? moderacion : moderacion + '/comentarios';
+    return this.privado(headers => this.http.get<ContenidoModerable[]>(ruta, { headers, params: { pagina } }));
+  }
+
+  historial() {
+    return this.privado(headers => this.http.get<Decision[]>(moderacion + '/historial', { headers }));
+  }
+
+  moderar(item: ContenidoModerable, motivo: string) {
+    const ruta = item.temaId === null ? moderacion + '/' + item.id
+      : moderacion + '/' + item.temaId + '/comentarios/' + item.id;
+    return this.privado(headers => this.http.put<void>(ruta, { oculto: !item.oculto, motivo: motivo.trim() }, { headers }));
+  }
+
+  private async privado<T>(enviar: (headers: Record<string, string>) => Observable<T>) {
+    const token = this.token;
+    if (!token) throw new Error('Se requiere una sesión válida.');
+    try {
+      return await firstValueFrom(enviar({ Authorization: 'Bearer ' + token }));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401 && this.token === token) this.salir();
+      throw error;
     }
-    const tema: Tema = {
-      ...texto, id: crypto.randomUUID(), autor: cuenta.id, fecha: new Date().toISOString(), oculto: false,
-    };
-    this.guardar(datos => ({ ...datos, temas: [tema, ...datos.temas] }));
-    return tema.id;
-  }
-
-  enviarComentario(tema: string, texto: string, id?: string) {
-    const cuenta = this.cuenta();
-    if (!cuenta || !this.visibles().some(item => item.id === tema)) return false;
-    if (id) {
-      if (!this.comentarios().some(item => item.id === id && item.tema === tema && item.autor === cuenta.id && !item.oculto)) return false;
-      this.guardar(datos => ({
-        ...datos, comentarios: datos.comentarios.map(item => item.id === id ? { ...item, texto: texto.trim() } : item),
-      }));
-      return true;
-    }
-    const comentario: Comentario = {
-      id: crypto.randomUUID(), texto: texto.trim(), tema, autor: cuenta.id, fecha: new Date().toISOString(), oculto: false,
-    };
-    this.guardar(datos => ({ ...datos, comentarios: [...datos.comentarios, comentario] }));
-    return true;
-  }
-
-  eliminarComentario(comentario: Comentario) {
-    if (this.cuenta()?.id !== comentario.autor || comentario.oculto) return;
-    this.guardar(datos => ({
-      ...datos, comentarios: datos.comentarios.filter(item => item.id !== comentario.id),
-    }));
-  }
-
-  moderar(tipo: Accion['tipo'], id: string, motivo: string) {
-    if (this.cuenta()?.rol !== 'ADMINISTRADOR' || !motivo.trim()) return false;
-    const item = tipo === 'Tema' ? this.temas().find(tema => tema.id === id)
-      : this.comentarios().find(comentario => comentario.id === id);
-    if (!item) return false;
-    const oculto = !item.oculto;
-    const accion: Accion = { tipo, id, motivo: motivo.trim(), oculto, texto: 'titulo' in item ? item.titulo : item.texto, fecha: new Date().toISOString() };
-    this.guardar(datos => ({
-      ...datos,
-      temas: tipo === 'Tema' ? datos.temas.map(tema => tema.id === id ? { ...tema, oculto } : tema) : datos.temas,
-      comentarios: tipo === 'Comentario' ? datos.comentarios.map(comentario => comentario.id === id ? { ...comentario, oculto } : comentario) : datos.comentarios,
-      acciones: [accion, ...datos.acciones],
-    }));
-    return true;
-  }
-
-  private guardar(cambio: (datos: Datos) => Datos) {
-    const siguientes = cambio(this.datos());
-    localStorage.setItem(claveDatos, JSON.stringify(siguientes));
-    this.datos.set(siguientes);
   }
 }

@@ -1,4 +1,4 @@
-name: dsy2205-semana5-nube
+name: dsy2205-semana8-nube
 services:
   usuarios:
     build:
@@ -9,6 +9,13 @@ services:
       ORACLE_URL: ${ORACLE_URL:?Configure la URL JDBC}
       ORACLE_CLAVE_USUARIOS: ${ORACLE_CLAVE_USUARIOS:?Configure la clave de MM_USUARIOS}
       JWT_SECRETO: ${JWT_SECRETO:?Configure la clave JWT}
+      SMTP_HOST: ${SMTP_HOST:?Configure el proveedor SMTP}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USUARIO: ${SMTP_USUARIO:?Configure el usuario SMTP}
+      SMTP_CLAVE: ${SMTP_CLAVE:?Configure la clave SMTP}
+      SMTP_AUTH: "true"
+      SMTP_STARTTLS: "true"
+      SMTP_REMITENTE: ${SMTP_REMITENTE:?Configure el remitente autorizado}
     volumes:
       - ${ORACLE_WALLET_DIR:?Indique la ruta al wallet}:/run/oracle-wallet:ro
     restart: unless-stopped

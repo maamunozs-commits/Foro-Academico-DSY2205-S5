@@ -17,12 +17,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
+import java.nio.charset.StandardCharsets;
 
 import javax.crypto.SecretKey;
 
 @Service
 @Transactional
 public class ServicioUsuarios {
+    private static final Pattern CLAVE = Pattern.compile("^(?=.*\\p{L})(?=.*[0-9])(?=.*[^\\p{L}0-9\\s]).+$", Pattern.UNICODE_CHARACTER_CLASS);
     private final RepositorioUsuarios usuarios;
     private final RepositorioRoles roles;
     private final BCryptPasswordEncoder codificador = new BCryptPasswordEncoder();
@@ -40,10 +43,7 @@ public class ServicioUsuarios {
         if (usuarios.existeCorreo(correo)) {
             throw new ExcepcionNegocio(HttpStatus.CONFLICT, "El correo ya está registrado");
         }
-        if (datos.contrasena().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            throw new ExcepcionNegocio(
-                    HttpStatus.BAD_REQUEST, "La contraseña admite hasta 72 bytes en UTF-8");
-        }
+        validarContrasena(datos.contrasena());
         var usuario = new Usuario();
         usuario.setNombre(datos.nombre().strip());
         usuario.setCorreo(correo);
@@ -105,6 +105,7 @@ public class ServicioUsuarios {
                                     HttpStatus.CONFLICT, "El correo ya está registrado");
                         });
         usuario.setNombre(datos.nombre().strip());
+        if (!correo.equals(usuario.getCorreo())) usuario.invalidarRecuperacion();
         usuario.setCorreo(correo);
         return Respuesta.desde(usuarios.saveAndFlush(usuario));
     }
@@ -155,7 +156,14 @@ public class ServicioUsuarios {
         }
     }
 
-    private String normalizarCorreo(String correo) {
+    static void validarContrasena(String contrasena) {
+        if (!CLAVE.matcher(contrasena).matches() || contrasena.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ExcepcionNegocio(HttpStatus.BAD_REQUEST,
+                    "La contraseña requiere una letra, un número y un carácter especial y admite hasta 72 bytes");
+        }
+    }
+
+    static String normalizarCorreo(String correo) {
         return correo.strip().toLowerCase(Locale.ROOT);
     }
 }

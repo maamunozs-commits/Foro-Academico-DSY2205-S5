@@ -8,6 +8,7 @@ export const nombreValido = [conTexto, Validators.maxLength(100)];
 export const claveValida = [
   Validators.required, Validators.minLength(10), Validators.maxLength(64),
   Validators.pattern(/^(?=.*\p{L})(?=.*[0-9])(?=.*[^\p{L}0-9\s]).+$/u),
+  maximoBytes(72),
 ];
 
 export function maximoBytes(limite: number): ValidatorFn {

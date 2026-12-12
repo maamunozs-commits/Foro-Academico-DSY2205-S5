@@ -1,76 +1,63 @@
 # Foro Académico
 
-**Matias Muñoz** · Ingeniería en Desarrollo de Software · Duoc UC
+**Matías Muñoz**
+Ingeniería en Desarrollo de Software, Duoc UC
+Desarrollo Full Stack III (DSY2205), Experiencia 3, Semana 8
 
-**Desarrollo Full Stack III (DSY2205)** · Experiencia 2 · Semana 5
-
-Foro de discusión sobre Programación, Bases de datos, Desarrollo web, Ciberseguridad e Inteligencia artificial. La interfaz Angular trabaja de forma independiente con colecciones locales. Las API REST de Usuarios, Foro y Moderación se verifican con Postman sobre una base Oracle.
-
-## Accesos
-
-| Entorno | Acceso |
-| --- | --- |
-| Interfaz pública | [Foro Académico en GitHub Pages](https://maamunozs-commits.github.io/Foro-Academico-DSY2205-S5/) |
-| Interfaz en Docker | `http://localhost:8080` |
-| Servicios Spring Boot | Usuarios `8081`, Foro `8082`, Moderación `8083` |
-| Oracle Database Free | `localhost:1522/FREEPDB1` |
+Foro responsive sobre Programación, Bases de datos, Desarrollo web, Ciberseguridad e Inteligencia artificial. Angular consume las API REST de Usuarios, Foro y Moderación. Los datos se conservan en Oracle. El diseño visual y la estructura de navegación provienen de la Experiencia 2.
 
 ## Código fuente
 
-| Carpeta | Contenido |
+| Ruta | Contenido |
 | --- | --- |
-| `frontend` | Angular 21 con Bootstrap. Componentes separados para cuenta, foro y moderación. |
-| `sistema-foros-en-linea/servicio-usuarios` | Registro, autenticación, gestión de cuentas y asignación de roles. |
-| `sistema-foros-en-linea/servicio-foro` | Categorías, búsqueda, temas, comentarios y persistencia de las decisiones de moderación. |
-| `sistema-foros-en-linea/servicio-moderacion` | Cola de temas y comentarios, ocultamiento y restitución autorizados mediante JWT. |
-| `sistema-foros-en-linea/nucleo-comun` | Seguridad compartida, contratos y manejo de errores. |
-| `scripts` | Esquemas, tablas, datos iniciales, migración de moderación y consultas de verificación. |
-| `arquetipo-servicio` | Plantilla Maven para generar un microservicio con controlador, servicio y DTO. |
+| `frontend` | Angular 21, Bootstrap 5.3, formularios reactivos, rutas, cliente HTTP, pruebas Karma y configuración SonarQube. |
+| `sistema-foros-en-linea` | Servicios Spring Boot de usuarios, foro y moderación, módulo común, manifiestos y colección Postman. |
+| `scripts` | Esquemas Oracle, datos de evaluación, migraciones y consultas de verificación. |
+| `arquetipo-servicio` | Arquetipo Maven de un servicio con aplicación, controlador, DTO, servicio y Actuator. |
 
-## Ejecutar en Docker Desktop
+## Aplicación local en Windows
 
-Desde la raíz del repositorio en PowerShell:
+Requisitos de la evaluación. Node.js 24, Java 21, Maven, Chrome y Docker Desktop para Oracle Free y la bandeja SMTP local. Angular, los tres servicios, Karma y SonarQube pueden ejecutarse directamente en Windows.
 
-```powershell
-Set-Location sistema-foros-en-linea
-Copy-Item .env.ejemplo .env
-```
+1. Desde `sistema-foros-en-linea`, copia `.env.ejemplo` a `.env`. Configura las claves locales de Oracle y un secreto JWT aleatorio de al menos 32 bytes.
+2. Ejecuta `docker compose up -d --wait oracle correo`. En una instalación nueva, el contenedor aplica los scripts automáticamente. Si conservas un Oracle de la semana 5, ejecuta `scripts/06_recuperacion.sql` como `MM_USUARIOS` antes de arrancar esta versión.
+3. En `sistema-foros-en-linea`, ejecuta `mvn verify` o `.\mvnw.cmd verify`. Con `JAVA_HOME` apuntando al JDK 21, abre tres terminales en ese directorio y ejecuta un servicio por terminal.
 
-Edita `.env` con las claves locales de Oracle y un secreto JWT aleatorio de al menos 32 bytes. Luego inicia los contenedores.
+   ```powershell
+   .\herramientas\iniciar-usuarios.ps1
+   .\herramientas\iniciar-foro.ps1
+   .\herramientas\iniciar-moderacion.ps1
+   ```
 
-```powershell
-docker compose up --build -d
-docker compose ps
-Invoke-RestMethod http://localhost:8081/actuator/health
-Invoke-RestMethod http://localhost:8082/actuator/health
-Invoke-RestMethod http://localhost:8083/actuator/health
-```
+4. En `frontend`, ejecuta `npm ci` y `npm start`. Accede a `http://localhost:4200`. El proxy local dirige las solicitudes a los servicios de los puertos 8081, 8082 y 8083. Sus comprobaciones están disponibles en `/actuator/health`.
+5. La recuperación envía un mensaje a la bandeja SMTP de evaluación en `http://localhost:8025`. Registra una cuenta de prueba para comprobar el cambio de contraseña. En la pantalla local de ingreso también están las cuentas precargadas de usuario y administrador.
 
-Abre `http://localhost:8080`. La portada cambia de una columna en móvil a dos en tableta y tres en escritorio. En **Ingresar** puedes rellenar una cuenta de demostración para probar como usuario o administrador. Usa **Moderación** con la cuenta de administrador para ocultar o restituir contenido.
+La ejecución opcional de la aplicación completa en Docker usa `docker compose up -d --build` desde `sistema-foros-en-linea` y la interfaz queda en `http://localhost:8080`. Usa los mismos esquemas Oracle y el mismo proxy por origen. La ejecución de Karma y SonarQube se realiza en el host.
 
-Los cambios de Angular se guardan en el navegador. El flujo de recuperación utiliza un código de demostración generado en la misma interfaz. Las operaciones que ejecutes en Postman utilizan los datos de Oracle de forma independiente.
+## Pruebas y cobertura
 
-## Verificación de las API
+Desde `frontend`, ejecuta `npm test -- --no-watch`. Si Chrome no se detecta automáticamente, define `CHROME_BIN` con la ruta del ejecutable. Karma exige un mínimo global del 80 % en sentencias, ramas, funciones y líneas. El informe HTML y el archivo LCOV se generan en `coverage/frontend`.
 
-Importa la colección `Foro_academico.postman_collection.json` y el entorno `Foro_local.postman_environment.json` desde `sistema-foros-en-linea/postman`. Selecciona **Foro Académico Semana 5 local** y ejecuta la colección de principio a fin sobre el entorno de evaluación.
+Para reproducir el análisis local, inicia SonarQube Community Build desde su distribución ZIP en Windows. En esa instalación genera un token de análisis. Desde `frontend`, configura `SONAR_HOST_URL` con `http://127.0.0.1:9000` y `SONAR_TOKEN` con el token de la instancia. Ejecuta `npx --yes @sonar/scan@5.1.0` y abre el proyecto `foro-academico-dsy2205-s8` para ver la cobertura importada.
+
+Desde `sistema-foros-en-linea`, con las API activas, ejecuta la colección de integración.
 
 ```powershell
 npx --yes --package newman@6 newman run postman/Foro_academico.postman_collection.json -e postman/Foro_local.postman_environment.json
 ```
 
-La colección ejecuta 58 solicitudes y 74 comprobaciones. Incluye pruebas de autorización, persistencia, ocultamiento y restitución. Crea y elimina registros temporales como parte del recorrido.
-
 ## Arquetipo Maven
 
-Con Java 21 y Maven, desde la raíz del repositorio:
+Desde la raíz del proyecto, instala el arquetipo y genera un microservicio de muestra.
 
-```shell
+```powershell
 mvn -f arquetipo-servicio/pom.xml install
-mvn org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate -DarchetypeGroupId=cl.matiasmunoz -DarchetypeArtifactId=arquetipo-servicio -DarchetypeVersion=1.0.0 -DgroupId=cl.matiasmunoz.ejemplo -DartifactId=servicio-ejemplo -Dpackage=cl.matiasmunoz.ejemplo -Dversion=1.0.0 -DinteractiveMode=false
+mvn org.apache.maven.plugins:maven-archetype-plugin:3.4.1:generate '-DarchetypeGroupId=cl.matiasmunoz' '-DarchetypeArtifactId=arquetipo-servicio' '-DarchetypeVersion=1.0.0' '-DgroupId=cl.matiasmunoz.ejemplo' '-DartifactId=servicio-ejemplo' '-Dpackage=cl.matiasmunoz.ejemplo' '-Dversion=1.0.0' '-DinteractiveMode=false'
+mvn -f servicio-ejemplo/pom.xml verify
 ```
 
-El proyecto generado expone `GET /api/estado` y `GET /actuator/health`.
+El servicio generado expone `GET /api/estado` y `GET /actuator/health`.
 
-## Configuración de Oracle Cloud
+## Configuración para Oracle Cloud
 
-El manifiesto `sistema-foros-en-linea/compose.nube.yml` utiliza una base Oracle externa, TLS administrado por Caddy y un volumen de solo lectura para el wallet. Los esquemas, el wallet y el dominio se configuran en la cuenta de Oracle Cloud. Consulta [la preparación del entorno de nube](sistema-foros-en-linea/DESPLIEGUE_NUBE.md).
+El perfil de despliegue conecta Spring Boot a Oracle Autonomous Database mediante JDBC Thin y wallet. El manifiesto incluye proxy HTTPS y SMTP autenticado. Los esquemas de usuarios y foro pueden instalarse con los scripts entregados. [Configuración del entorno Oracle Cloud](sistema-foros-en-linea/DESPLIEGUE_NUBE.md)

@@ -1,6 +1,7 @@
 package cl.matiasmunoz.foro.modelo;
 
 import cl.matiasmunoz.comun.DatosModeracion.Resultado;
+import cl.matiasmunoz.comun.DatosModeracion.Historial;
 import jakarta.persistence.*;
 import org.hibernate.type.NumericBooleanConverter;
 import java.time.LocalDateTime;
@@ -45,5 +46,9 @@ public class DecisionModeracion {
 
     public Resultado resultado() {
         return new Resultado(contenidoId, oculto, motivo, administradorId, fecha);
+    }
+
+    public Historial historial() {
+        return new Historial(id, tipo, contenidoId, oculto, motivo, administradorId, fecha);
     }
 }

@@ -58,6 +58,8 @@ public class ConfiguracionSeguridad {
                                         .requestMatchers(
                                                 HttpMethod.POST,
                                                 "/api/usuarios/registro",
+                                                "/api/usuarios/recuperacion",
+                                                "/api/usuarios/recuperacion/confirmar",
                                                 "/api/sesiones")
                                         .permitAll()
                                         .requestMatchers(

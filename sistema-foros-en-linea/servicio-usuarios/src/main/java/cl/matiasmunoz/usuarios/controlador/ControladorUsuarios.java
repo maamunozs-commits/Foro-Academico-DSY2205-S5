@@ -2,10 +2,13 @@ package cl.matiasmunoz.usuarios.controlador;
 
 import cl.matiasmunoz.usuarios.dto.DatosUsuarios.*;
 import cl.matiasmunoz.usuarios.servicio.ServicioUsuarios;
+import cl.matiasmunoz.usuarios.servicio.RecuperacionCuenta;
+import cl.matiasmunoz.comun.ExcepcionNegocio;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -18,9 +21,25 @@ import java.util.List;
 @RequestMapping("/api/usuarios")
 public class ControladorUsuarios {
     private final ServicioUsuarios servicio;
+    private final RecuperacionCuenta recuperacion;
 
-    public ControladorUsuarios(ServicioUsuarios servicio) {
+    public ControladorUsuarios(ServicioUsuarios servicio, RecuperacionCuenta recuperacion) {
         this.servicio = servicio;
+        this.recuperacion = recuperacion;
+    }
+
+    @PostMapping("/recuperacion")
+    public ResponseEntity<Void> solicitarCodigo(@Valid @RequestBody SolicitudRecuperacion solicitud) {
+        recuperacion.solicitar(solicitud.correo());
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/recuperacion/confirmar")
+    public ResponseEntity<Void> confirmarCodigo(@Valid @RequestBody ConfirmacionRecuperacion solicitud) {
+        if (!recuperacion.confirmar(solicitud)) {
+            throw new ExcepcionNegocio(HttpStatus.BAD_REQUEST, "El código no es válido o ya caducó");
+        }
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/registro")

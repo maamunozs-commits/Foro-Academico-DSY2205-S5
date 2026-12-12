@@ -16,4 +16,7 @@ public final class DatosModeracion {
 
     public record Resultado(Long contenidoId, boolean oculto, String motivo, Long administradorId,
                             LocalDateTime fecha) {}
+
+    public record Historial(Long id, String tipo, Long contenidoId, boolean oculto, String motivo,
+                            Long administradorId, LocalDateTime fecha) {}
 }

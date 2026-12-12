@@ -16,11 +16,11 @@
           <button type="submit" class="boton" [disabled]="ocupado()">Ingresar</button>
         </form>
         <div class="enlaces-formulario"><a routerLink="/recuperar">Recuperar contraseña</a><a routerLink="/registro">Crear cuenta</a></div>
-        <aside class="demostracion">
+        @if (demo) { <aside class="demostracion">
           <h2>Cuentas de demostración</h2>
           <button class="boton secundario" type="button" (click)="rellenar('USUARIO')">Usar cuenta de usuario</button>
           <button class="boton secundario" type="button" (click)="rellenar('ADMINISTRADOR')">Usar cuenta de administrador</button>
-        </aside>
+        </aside> }
       }
       @case ('registro') {
         <form [formGroup]="registro" (ngSubmit)="crear()" novalidate>
@@ -43,8 +43,8 @@
         <div class="enlaces-formulario"><a routerLink="/ingresar">Iniciar sesión</a></div>
       }
       @case ('recuperar') {
-        @if (codigo(); as solicitud) {
-          <p class="mensaje">Código de demostración local <strong>{{ solicitud.valor }}</strong></p>
+        @if (correoRecuperacion(); as correo) {
+          <p class="mensaje" role="status">Si existe una cuenta con {{ correo }}, recibirás un código de recuperación. El código es válido durante 10 minutos.</p>
           <form [formGroup]="cambio" (ngSubmit)="guardarClave()" novalidate>
             <label for="codigo">Código de recuperación</label>
             <input id="codigo" formControlName="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
@@ -58,19 +58,20 @@
             @if (error(cambio.controls.confirmacion, 'La confirmación'); as detalle) { <p class="validacion">{{ detalle }}</p> }
             @if (cambio.hasError('noCoincide') && cambio.controls.confirmacion.touched) { <p class="validacion">Las contraseñas deben coincidir.</p> }
             <button type="submit" class="boton" [disabled]="ocupado()">Actualizar contraseña</button>
+            <button type="button" class="enlace" [disabled]="ocupado()" (click)="cambiarCorreo()">Usar otro correo</button>
           </form>
         } @else if (!aviso()) {
           <form [formGroup]="recuperar" (ngSubmit)="generarCodigo()" novalidate>
             <label for="correo">Correo de la cuenta</label>
-            <input id="correo" type="email" formControlName="correo" autocomplete="email" required>
+            <input id="correo" type="email" formControlName="correo" autocomplete="email" required maxlength="150">
             @if (error(recuperar.controls.correo, 'El correo'); as detalle) { <p class="validacion">{{ detalle }}</p> }
-            <button type="submit" class="boton">Generar código</button>
+            <button type="submit" class="boton" [disabled]="ocupado()">Generar código</button>
           </form>
         }
         <div class="enlaces-formulario"><a routerLink="/ingresar">Iniciar sesión</a></div>
       }
       @case ('perfil') {
-        <p class="ayuda">Rol de la cuenta: {{ foro.cuenta()?.rol === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario' }}</p>
+        <p class="ayuda">Rol de la cuenta: {{ foro.cuenta()?.rol === 'ADMINISTRADOR' ? 'Administrador' : foro.cuenta()?.rol === 'MODERADOR' ? 'Moderador' : 'Usuario' }}</p>
         <form [formGroup]="perfil" (ngSubmit)="guardarPerfil()" novalidate>
           <label for="nombre">Nombre</label>
           <input id="nombre" formControlName="nombre" autocomplete="name" required maxlength="100">
@@ -78,8 +79,16 @@
           <label for="correo">Correo electrónico</label>
           <input id="correo" type="email" formControlName="correo" autocomplete="email" required maxlength="150">
           @if (error(perfil.controls.correo, 'El correo'); as detalle) { <p class="validacion">{{ detalle }}</p> }
-          <button type="submit" class="boton">Guardar perfil</button>
+          <button type="submit" class="boton" [disabled]="ocupado()">Guardar perfil</button>
         </form>
+        <div class="fila-botones">
+          @if (confirmandoBorrado()) {
+            <button type="button" class="boton peligro" [disabled]="ocupado()" (click)="eliminarCuenta()">Confirmar eliminación de mi cuenta</button>
+            <button type="button" class="enlace" [disabled]="ocupado()" (click)="confirmandoBorrado.set(false)">Cancelar</button>
+          } @else {
+            <button type="button" class="enlace" [disabled]="ocupado()" (click)="confirmandoBorrado.set(true)">Eliminar mi cuenta</button>
+          }
+        </div>
       }
     }
   </section>

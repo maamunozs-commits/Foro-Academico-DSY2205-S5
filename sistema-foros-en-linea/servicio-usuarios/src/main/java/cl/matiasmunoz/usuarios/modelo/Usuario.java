@@ -27,6 +27,21 @@ public class Usuario {
     @Column(name = "contrasena_hash", nullable = false, length = 100)
     private String contrasenaHash;
 
+    @Column(name = "recuperacion_hash", length = 100)
+    private String recuperacionHash;
+
+    @Column(name = "recuperacion_emitida")
+    private LocalDateTime recuperacionEmitida;
+
+    @Column(name = "recuperacion_intentos", nullable = false)
+    @org.hibernate.annotations.ColumnDefault("0")
+    private int recuperacionIntentos;
+
+    public void invalidarRecuperacion() {
+        recuperacionHash = null;
+        recuperacionIntentos = 0;
+    }
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "rol_id", nullable = false)
     private Rol rol;
