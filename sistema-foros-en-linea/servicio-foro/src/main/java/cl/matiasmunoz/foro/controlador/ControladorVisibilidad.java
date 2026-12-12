@@ -24,6 +24,16 @@ public class ControladorVisibilidad {
         return gestion.temas(pagina);
     }
 
+    @GetMapping("/comentarios")
+    public List<Contenido> comentarios(@RequestParam(defaultValue = "0") int pagina) {
+        return gestion.comentarios(pagina);
+    }
+
+    @GetMapping("/historial")
+    public List<Historial> historial() {
+        return gestion.historial();
+    }
+
     @GetMapping("/{temaId}/comentarios")
     public List<Contenido> comentarios(@PathVariable Long temaId) {
         return gestion.comentarios(temaId);

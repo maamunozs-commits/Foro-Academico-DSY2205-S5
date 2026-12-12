@@ -12,35 +12,45 @@
   </section>
 
   <section class="explorador" aria-labelledby="temas">
+    @let resultado = listado();
     <div class="cabecera-lista">
-      <div><h2 id="temas">Temas del foro</h2><p aria-live="polite">{{ temas().length }} {{ temas().length === 1 ? 'tema' : 'temas' }}</p></div>
+      <div><h2 id="temas">Temas del foro</h2>
+        @if (resultado && !('error' in resultado)) { <p aria-live="polite">{{ resultado.totalElementos }} {{ resultado.totalElementos === 1 ? 'tema' : 'temas' }}</p> }
+      </div>
       <label class="buscador">
         <span class="visually-hidden">Buscar temas</span>
         <span aria-hidden="true">⌕</span>
-        <input type="search" placeholder="Buscar por título o contenido" [value]="texto()" (input)="texto.set($any($event.target).value)">
+        <input type="search" maxlength="180" placeholder="Buscar por título o contenido" [value]="consulta().texto" (input)="buscar($any($event.target).value)">
       </label>
     </div>
     <div class="filtros" role="group" aria-label="Categorías del foro">
-      <button class="filtro" type="button" [class.activo]="!categoria()" [attr.aria-pressed]="!categoria()" (click)="categoria.set('')">Todas</button>
-      @for (item of categorias; track item.id) {
-        <button class="filtro" type="button" [class.activo]="categoria() === item.id" [attr.aria-pressed]="categoria() === item.id" (click)="categoria.set(item.id)">{{ item.nombre }}</button>
+      <button class="filtro" type="button" [class.activo]="consulta().categoria === null" [attr.aria-pressed]="consulta().categoria === null" (click)="filtrar(null)">Todas</button>
+      @for (item of categorias(); track item.id) {
+        <button class="filtro" type="button" [class.activo]="consulta().categoria === item.id" [attr.aria-pressed]="consulta().categoria === item.id" (click)="filtrar(item.id)">{{ item.nombre }}</button>
       }
     </div>
+    @if (avisoCategorias()) { <p class="mensaje error" role="alert">{{ avisoCategorias() }}</p> }
+    @if (!resultado) {
+      <p class="ayuda" role="status">Cargando temas…</p>
+    } @else if ('error' in resultado) {
+      <p class="mensaje error" role="alert">{{ resultado.error }}</p>
+      <button class="boton secundario" type="button" (click)="limpiar()">Volver a cargar</button>
+    } @else {
     <div class="row g-3">
-      @for (tema of temas(); track tema.id) {
-        @let cat = datosCategoria(tema.categoria);
+      @for (tema of resultado.contenido; track tema.id) {
+        @let cat = estilo(tema.categoria);
         <div class="col-12 col-md-6 col-lg-4">
           <article class="tarjeta-tema">
             <div class="tema-etiqueta">
-              <span class="tema-icono" [attr.data-color]="cat?.color" aria-hidden="true">{{ cat?.simbolo }}</span>
-              <span>{{ cat?.nombre }}</span>
+              <span class="tema-icono" [attr.data-color]="cat.color" aria-hidden="true">{{ cat.simbolo }}</span>
+              <span>{{ tema.categoria }}</span>
             </div>
             <h3><a [routerLink]="['/temas', tema.id]">{{ tema.titulo }}</a></h3>
-            <p class="extracto">{{ tema.texto }}</p>
+            <p class="extracto">{{ tema.contenido }}</p>
             <div class="tema-meta">
-              <div class="inicial-autor" aria-hidden="true">{{ foro.nombre(tema.autor).slice(0,1) }}</div>
-              <div><strong>{{ foro.nombre(tema.autor) }}</strong><time [attr.datetime]="tema.fecha">{{ tema.fecha | date:'d MMM y' }}</time></div>
-              <span class="respuestas" [attr.aria-label]="contar(tema.id) + ' comentarios'">{{ contar(tema.id) }} <span aria-hidden="true">▢</span></span>
+              <div class="inicial-autor" aria-hidden="true">{{ tema.autorNombre.slice(0,1) }}</div>
+              <div><strong>{{ tema.autorNombre }}</strong><time [attr.datetime]="fechaUtc(tema.fechaCreacion)">{{ fechaUtc(tema.fechaCreacion) | date:'d MMM y' }}</time></div>
+              <span class="respuestas" [attr.aria-label]="tema.cantidadComentarios + ' comentarios'">{{ tema.cantidadComentarios }} <span aria-hidden="true">▢</span></span>
             </div>
           </article>
         </div>
@@ -48,5 +58,13 @@
         <div class="col-12"><div class="panel vacío"><h3>No se encontraron temas</h3><p>Prueba con otro término o categoría.</p><button class="boton secundario" type="button" (click)="limpiar()">Limpiar filtros</button></div></div>
       }
     </div>
+    @if (resultado.totalPaginas > 1) {
+      <nav class="filtros" aria-label="Páginas de temas">
+        <button class="filtro" type="button" [disabled]="resultado.pagina === 0" (click)="paginar(resultado.pagina - 1)">Anterior</button>
+        <span class="ayuda">Página {{ resultado.pagina + 1 }} de {{ resultado.totalPaginas }}</span>
+        <button class="filtro" type="button" [disabled]="resultado.pagina + 1 >= resultado.totalPaginas" (click)="paginar(resultado.pagina + 1)">Siguiente</button>
+      </nav>
+    }
+    }
   </section>
 </div>

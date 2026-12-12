@@ -1,8 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EstadoForo } from './estado-foro';
-import { claveDemostracion, cuentasBase } from './modelo';
+import { EstadoForo, mensajeApi } from './estado-foro';
 import { claveValida, coinciden, correoValido, error, nombreValido } from './validacion';
 
 type Modo = 'ingresar' | 'registro' | 'recuperar' | 'perfil';
@@ -19,10 +18,12 @@ export class PaginaCuenta {
   protected readonly modo = this.ruta.snapshot.data['modo'] as Modo;
   protected readonly titulo = { ingresar: 'Iniciar sesión', registro: 'Crear cuenta', recuperar: 'Recuperar contraseña', perfil: 'Mi perfil' }[this.modo];
   protected readonly error = error;
+  protected readonly demo = ['localhost', '127.0.0.1'].includes(location.hostname);
   protected readonly mensaje = signal('');
   protected readonly aviso = signal('');
   protected readonly ocupado = signal(false);
-  protected readonly codigo = signal<{ usuario: string; valor: string } | undefined>(undefined);
+  protected readonly correoRecuperacion = signal('');
+  protected readonly confirmandoBorrado = signal(false);
 
   protected readonly ingreso = this.creador.group({
     correo: ['', correoValido], clave: ['', Validators.required],
@@ -40,89 +41,94 @@ export class PaginaCuenta {
   });
 
   rellenar(rol: 'USUARIO' | 'ADMINISTRADOR') {
-    const cuenta = cuentasBase.find(item => item.rol === rol);
-    if (cuenta) this.ingreso.setValue({ correo: cuenta.correo, clave: claveDemostracion });
+    const correo = rol === 'ADMINISTRADOR' ? 'matias.munoz@foro.cl' : 'diego.rojas@foro.cl';
+    this.ingreso.setValue({ correo, clave: 'ForoAcademico2026!' });
   }
 
-  async iniciar() {
+  iniciar() {
     this.ingreso.markAllAsTouched();
-    if (this.ingreso.invalid || this.ocupado()) return;
-    await this.ejecutar(async () => {
+    if (this.ingreso.invalid) return;
+    return this.ejecutar(async () => {
       const { correo, clave } = this.ingreso.getRawValue();
-      if (!await this.foro.ingresar(correo, clave)) {
-        this.mensaje.set('El correo o la contraseña son incorrectos.');
-        return;
-      }
+      await this.foro.ingresar(correo, clave);
       const volver = this.ruta.snapshot.queryParamMap.get('volver');
       await this.router.navigateByUrl(volver?.startsWith('/') && !volver.startsWith('//') ? volver : '/');
-    });
+    }, 'No se pudo iniciar sesión.');
   }
 
-  async crear() {
+  crear() {
     this.registro.markAllAsTouched();
-    if (this.registro.invalid || this.ocupado()) return;
-    await this.ejecutar(async () => {
+    if (this.registro.invalid) return;
+    return this.ejecutar(async () => {
       const { nombre, correo, clave } = this.registro.getRawValue();
-      if (!await this.foro.registrar(nombre, correo, clave)) {
-        this.mensaje.set('El correo ya está registrado.');
-        return;
+      await this.foro.registrar(nombre, correo, clave);
+      try {
+        await this.foro.ingresar(correo, clave);
+        await this.router.navigateByUrl('/');
+      } catch {
+        await this.router.navigateByUrl('/ingresar');
       }
-      await this.foro.ingresar(correo, clave);
-      await this.router.navigateByUrl('/');
-    });
+    }, 'No se pudo registrar la cuenta.');
   }
 
   generarCodigo() {
     this.recuperar.markAllAsTouched();
     if (this.recuperar.invalid) return;
-    this.mensaje.set('');
-    const cuenta = this.foro.cuentaPorCorreo(this.recuperar.controls.correo.value);
-    if (!cuenta) {
-      this.mensaje.set('No se encontró una cuenta local con ese correo.');
-      return;
-    }
-    const valor = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
-    this.codigo.set({ usuario: cuenta.id, valor });
+    return this.ejecutar(async () => {
+      const correo = this.recuperar.controls.correo.value;
+      await this.foro.solicitarCodigo(correo);
+      this.correoRecuperacion.set(correo);
+    }, 'No se pudo solicitar el código.');
   }
 
-  async guardarClave() {
+  cambiarCorreo() {
+    this.correoRecuperacion.set('');
+    this.cambio.reset();
+    this.mensaje.set('');
+  }
+
+  guardarClave() {
     this.cambio.markAllAsTouched();
-    if (this.cambio.invalid || this.ocupado()) return;
-    const solicitud = this.codigo();
-    const { codigo, clave } = this.cambio.getRawValue();
-    if (!solicitud || solicitud.valor !== codigo) {
-      this.mensaje.set('El código no coincide. Revisa el código de la demostración.');
-      return;
-    }
-    await this.ejecutar(async () => {
-      await this.foro.actualizarClave(solicitud.usuario, clave);
-      this.codigo.set(undefined);
-      this.cambio.reset();
+    const correo = this.correoRecuperacion();
+    if (this.cambio.invalid || !correo) return;
+    return this.ejecutar(async () => {
+      const { codigo, clave } = this.cambio.getRawValue();
+      await this.foro.actualizarClave(correo, codigo, clave);
+      this.cambiarCorreo();
       this.aviso.set('Contraseña actualizada. Ya puedes iniciar sesión.');
-    });
+    }, 'No se pudo actualizar la contraseña.');
   }
 
   guardarPerfil() {
     this.perfil.markAllAsTouched();
-    if (this.perfil.invalid) return;
-    const { nombre, correo } = this.perfil.getRawValue();
-    this.aviso.set('');
-    this.mensaje.set('');
-    if (!this.foro.actualizarPerfil(nombre, correo)) {
-      this.mensaje.set('El correo pertenece a otra cuenta.');
-      return;
-    }
-    this.aviso.set('Cambios guardados.');
+    const cuenta = this.foro.cuenta();
+    if (this.perfil.invalid || !cuenta) return;
+    return this.ejecutar(async () => {
+      const { nombre, correo } = this.perfil.getRawValue();
+      const guardado = await this.foro.actualizarPerfil(cuenta.id, nombre, correo);
+      this.perfil.reset({ nombre: guardado.nombre, correo: guardado.correo });
+      this.aviso.set('Cambios guardados.');
+    }, 'No se pudo guardar el perfil.');
   }
 
-  private async ejecutar(accion: () => Promise<void>) {
+  eliminarCuenta() {
+    const cuenta = this.foro.cuenta();
+    if (!cuenta || !this.confirmandoBorrado()) return;
+    return this.ejecutar(async () => {
+      await this.foro.eliminarCuenta(cuenta.id);
+      await this.router.navigateByUrl('/');
+    }, 'No se pudo eliminar la cuenta.');
+  }
+
+  private async ejecutar(accion: () => Promise<void>, alternativa: string) {
+    if (this.ocupado()) return;
     this.mensaje.set('');
     this.aviso.set('');
     this.ocupado.set(true);
     try {
       await accion();
-    } catch {
-      this.mensaje.set('No se pudo guardar el cambio. Inténtalo nuevamente.');
+    } catch (error) {
+      this.mensaje.set(mensajeApi(error, alternativa));
     } finally {
       this.ocupado.set(false);
     }

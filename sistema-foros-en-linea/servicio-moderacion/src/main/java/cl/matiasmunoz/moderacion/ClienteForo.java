@@ -37,6 +37,17 @@ public class ClienteForo {
                 .headers(h -> h.setBearerAuth(rol.getTokenValue())).retrieve().body(LISTADO));
     }
 
+    public List<Contenido> comentarios(int pagina, Jwt rol) {
+        return solicitar(() -> foro.get().uri(TEMAS + "/comentarios?pagina={pagina}", pagina)
+                .headers(h -> h.setBearerAuth(rol.getTokenValue())).retrieve().body(LISTADO));
+    }
+
+    public List<Historial> historial(Jwt rol) {
+        return solicitar(() -> foro.get().uri(TEMAS + "/historial")
+                .headers(h -> h.setBearerAuth(rol.getTokenValue())).retrieve()
+                .body(new ParameterizedTypeReference<List<Historial>>() {}));
+    }
+
     public Resultado tema(Long id, Solicitud cambio, Jwt rol) {
         return actualizar(TEMAS + "/{id}", cambio, rol, id);
     }

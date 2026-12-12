@@ -123,8 +123,11 @@ public class ServicioForo {
                                 pagina,
                                 tamano,
                                 Sort.by(Sort.Direction.DESC, "fechaCreacion", "id")));
+        var ids = resultado.getContent().stream().map(Tema::getId).toList();
+        var cuentas = new java.util.HashMap<Long, Long>();
+        if (!ids.isEmpty()) comentarios.contarVisibles(ids).forEach(total -> cuentas.put(total.getTemaId(), total.getTotal()));
         return new PaginaTemas(
-                resultado.getContent().stream().map(RespuestaTema::desde).toList(),
+                resultado.getContent().stream().map(tema -> RespuestaTema.desde(tema, cuentas.getOrDefault(tema.getId(), 0L))).toList(),
                 pagina,
                 tamano,
                 resultado.getTotalElements(),
@@ -133,7 +136,7 @@ public class ServicioForo {
 
     @Transactional(readOnly = true)
     public RespuestaTema obtenerTema(Long id) {
-        return RespuestaTema.desde(buscarTema(id));
+        return RespuestaTema.desde(buscarTema(id), comentarios.countByTemaIdAndOcultoFalse(id));
     }
 
     public RespuestaTema publicar(DatosTema datos, Jwt sesion) {
@@ -141,14 +144,14 @@ public class ServicioForo {
         tema.setAutorId(Long.valueOf(sesion.getSubject()));
         tema.setAutorNombre(sesion.getClaimAsString("nombre"));
         asignarDatos(tema, datos);
-        return RespuestaTema.desde(temas.saveAndFlush(tema));
+        return RespuestaTema.desde(temas.saveAndFlush(tema), 0);
     }
 
     public RespuestaTema modificarTema(Long id, DatosTema datos, Jwt sesion) {
         var tema = buscarTema(id);
         comprobarAutor(tema.getAutorId(), sesion);
         asignarDatos(tema, datos);
-        return RespuestaTema.desde(temas.saveAndFlush(tema));
+        return RespuestaTema.desde(temas.saveAndFlush(tema), comentarios.countByTemaIdAndOcultoFalse(id));
     }
 
     public void eliminarTema(Long id, Jwt sesion) {

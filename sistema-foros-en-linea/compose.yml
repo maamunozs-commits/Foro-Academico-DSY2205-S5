@@ -1,5 +1,10 @@
-name: dsy2205-semana5
+name: dsy2205-semana8
 services:
+  correo:
+    image: axllent/mailpit:v1.30.0
+    ports:
+      - "127.0.0.1:${PUERTO_CORREO:-8025}:8025"
+      - "127.0.0.1:${PUERTO_SMTP:-1025}:1025"
   oracle:
     image: gvenzl/oracle-free:23.26.3-slim
     environment:
@@ -28,11 +33,14 @@ services:
       ORACLE_URL: jdbc:oracle:thin:@oracle:1521/FREEPDB1
       ORACLE_CLAVE_USUARIOS: ${ORACLE_CLAVE_USUARIOS}
       JWT_SECRETO: ${JWT_SECRETO:?Configure JWT_SECRETO}
+      SMTP_HOST: correo
     ports:
       - "127.0.0.1:${PUERTO_USUARIOS:-8081}:8081"
     depends_on:
       oracle:
         condition: service_healthy
+      correo:
+        condition: service_started
 
   foro:
     build:

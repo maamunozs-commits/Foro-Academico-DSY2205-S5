@@ -35,6 +35,13 @@ public final class DatosUsuarios {
 
     public record CambioRol(@NotBlank(message = "El rol es obligatorio") String rol) {}
 
+    public record SolicitudRecuperacion(@NotBlank @Email @Size(max = 150) String correo) {}
+
+    public record ConfirmacionRecuperacion(
+            @NotBlank @Email @Size(max = 150) String correo,
+            @NotBlank @Pattern(regexp = "[0-9]{6}") String codigo,
+            @NotBlank @Size(min = 10, max = 64) String contrasena) {}
+
     public record InicioSesion(
             @NotBlank(message = "El correo es obligatorio")
                     @Email(message = "El correo debe ser válido")
