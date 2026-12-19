@@ -160,3 +160,5 @@ form .ayuda, .validacion { font-size: .89rem; margin: .35rem 0 .2rem; }
 .tienda-pagina .badge { display: inline-block; padding: .35rem .65rem; border-radius: .4rem; background: #e1f4e9; color: #226142; font-weight: 700; }
 .tienda-pagina .btn-outline-secondary { border: 1px solid var(--borde); border-radius: .55rem; background: white; color: var(--texto); padding: .6rem 1rem; }
 .tienda-pagina .cantidad-producto { border: 1px solid var(--borde); border-radius: .5rem; padding: .55rem; }
+
+.tienda-banner { display: block; width: 100%; height: auto; border-radius: .85rem; object-fit: cover; }
