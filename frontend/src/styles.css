@@ -136,3 +136,27 @@ form .ayuda, .validacion { font-size: .89rem; margin: .35rem 0 .2rem; }
 .tienda-pagina {padding-top: 2.5rem; padding-bottom: 3rem;}
 .tienda-categoria {font-size: .8rem; color: #64748b;}
 .cantidad-producto {max-width: 9rem;}
+.tienda-pagina article.card, .tienda-pagina form.card {
+  background: var(--panel);
+  border-radius: .85rem;
+  box-shadow: 0 2px 8px rgba(32, 36, 58, .06);
+}
+.tienda-pagina .card-body {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  height: 100%;
+}
+.tienda-pagina article .boton { margin-top: auto; }
+.tienda-pagina .alert {
+  border-radius: .6rem;
+  padding: .85rem 1rem;
+  margin-bottom: 1rem;
+  border: 1px solid;
+}
+.tienda-pagina .alert-success { background: #edf9f2; color: #226142; border-color: #b3dcc2; }
+.tienda-pagina .alert-danger { background: #fff1f0; color: #982b29; border-color: #f1c0be; }
+.tienda-pagina .badge { display: inline-block; padding: .35rem .65rem; border-radius: .4rem; background: #e1f4e9; color: #226142; font-weight: 700; }
+.tienda-pagina .btn-outline-secondary { border: 1px solid var(--borde); border-radius: .55rem; background: white; color: var(--texto); padding: .6rem 1rem; }
+.tienda-pagina .cantidad-producto { border: 1px solid var(--borde); border-radius: .5rem; padding: .55rem; }

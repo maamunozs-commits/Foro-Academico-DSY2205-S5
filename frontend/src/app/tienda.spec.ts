@@ -34,7 +34,11 @@ describe('Tienda académica', () => {
     await c.comprar();
     expect(foro.comprar).not.toHaveBeenCalled();
     c.cantidad.setValue(2);
-    await c.comprar();
+    f.detectChanges();
+    const envio = new Event('submit', {bubbles: true, cancelable: true});
+    f.nativeElement.querySelector('form').dispatchEvent(envio);
+    expect(envio.defaultPrevented).toBeTrue();
+    await f.whenStable();
     expect(foro.comprar).toHaveBeenCalledWith(1,2);
     expect(c.aviso()).toContain('#2');
     expect(c.producto()).toBeNull();
@@ -67,3 +71,4 @@ describe('Tienda académica', () => {
     expect(c.error()).toContain('cargar');
   });
 });
+

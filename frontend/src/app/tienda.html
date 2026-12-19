@@ -22,7 +22,7 @@
     }
   </div>
   @if (producto(); as seleccionado) {
-    <form class="card border-0 shadow-sm p-4 mt-4" (ngSubmit)="comprar()">
+    <form class="card border-0 shadow-sm p-4 mt-4" (submit)="$event.preventDefault(); comprar()">
       <h2 class="h4">Confirmar pedido</h2>
       <p>{{seleccionado.nombre}}</p>
       <label for="cantidad">Cantidad (1 a 20)</label>
@@ -36,3 +36,4 @@
     </form>
   }
 </section>
+
