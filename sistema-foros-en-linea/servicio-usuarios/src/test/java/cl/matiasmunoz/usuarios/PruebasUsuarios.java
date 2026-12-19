@@ -16,13 +16,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
+@SpringBootTest(properties = "management.health.mail.enabled=false")
 @AutoConfigureMockMvc
 @ActiveProfiles("pruebas")
 @Transactional
 @Sql("/datos-servicio-usuarios.sql")
 class PruebasUsuarios {
     @Autowired private MockMvc cliente;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private org.springframework.mail.javamail.JavaMailSender correo;
 
     private RequestPostProcessor sesion(String id, String rol) {
         return jwt().jwt(
@@ -141,4 +143,24 @@ class PruebasUsuarios {
         cliente.perform(get("/api/usuarios/3").with(sesion("1", "ADMINISTRADOR")))
                 .andExpect(status().isNotFound());
     }
+
+    @Test void recuperarContrasena() throws Exception {
+        String direccion = "{\"correo\":\"diego.rojas@foro.cl\"}";
+        cliente.perform(post("/api/usuarios/recuperacion").contentType(MediaType.APPLICATION_JSON).content(direccion))
+            .andExpect(status().isAccepted());
+        var captura = org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
+        org.mockito.Mockito.verify(correo).send(captura.capture());
+        String codigo = captura.getValue().getText().replaceFirst(".*es ([0-9]{6}).*", "$1");
+        String incorrecto = codigo.equals("000000") ? "111111" : "000000";
+        String base = "{\"correo\":\"diego.rojas@foro.cl\",\"contrasena\":\"CambioSeguro2026!\",\"codigo\":\"";
+        cliente.perform(post("/api/usuarios/recuperacion/confirmar").contentType(MediaType.APPLICATION_JSON)
+            .content(base+incorrecto+"\"}")).andExpect(status().isBadRequest());
+        cliente.perform(post("/api/usuarios/recuperacion/confirmar").contentType(MediaType.APPLICATION_JSON)
+            .content(base+codigo+"\"}")).andExpect(status().isNoContent());
+        cliente.perform(post("/api/usuarios/recuperacion/confirmar").contentType(MediaType.APPLICATION_JSON)
+            .content(base+codigo+"\"}")).andExpect(status().isBadRequest());
+        cliente.perform(get("/api/usuarios/actual").with(sesion("3","USUARIO")))
+            .andExpect(status().isOk());
+    }
 }
+

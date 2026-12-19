@@ -1,0 +1,24 @@
+<section class="contenedor tienda-pagina">
+  <h1>{{administracion ? 'Administración de pedidos' : 'Mis pedidos'}}</h1>
+  <p>Consulta el estado de los pedidos registrados.</p>
+  @if (error()) { <div class="alert alert-danger" role="alert">{{error()}}</div> }
+  <div class="row g-3">
+    @for (pedido of pedidos(); track pedido.id) {
+      <div class="col-12 col-md-6 col-lg-4">
+        <article class="card border-0 shadow-sm h-100">
+          <div class="card-body">
+            <h2 class="h5">Pedido #{{pedido.id}}</h2>
+            <strong>{{pedido.productoNombre}}</strong>
+            <p class="mb-1">{{pedido.cantidad}} unidad(es) · {{pedido.total | currency:'CLP':'$':'1.0-0'}}</p>
+            <p class="mb-2">{{pedido.fecha | date:'dd/MM/yyyy HH:mm':'UTC'}}</p>
+            @if (administracion) { <p>Usuario #{{pedido.usuarioId}}</p> }
+            <span class="badge text-bg-success">{{pedido.estado}}</span>
+            @if (administracion && pedido.estado === 'PAGADO') {
+              <button class="boton d-block mt-3" type="button" [disabled]="ocupado()" (click)="entregar(pedido.id)">Marcar entregado</button>
+            }
+          </div>
+        </article>
+      </div>
+    } @empty { <p>No hay pedidos registrados. <a routerLink="/tienda">Ir a la tienda</a></p> }
+  </div>
+</section>

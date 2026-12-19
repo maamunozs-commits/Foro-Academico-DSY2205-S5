@@ -1,3 +1,11 @@
+export interface Producto {
+  id: number; nombre: string; descripcion: string; precio: number;
+}
+export interface Pedido {
+  id: number; usuarioId: number; productoId: number; productoNombre: string;
+  cantidad: number; total: number; estado: 'PAGADO' | 'ENTREGADO'; fecha: string;
+}
+
 export type Rol = 'USUARIO' | 'MODERADOR' | 'ADMINISTRADOR';
 
 export interface Cuenta {

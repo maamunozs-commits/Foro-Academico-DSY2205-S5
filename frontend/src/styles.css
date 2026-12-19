@@ -132,3 +132,7 @@ form .ayuda, .validacion { font-size: .89rem; margin: .35rem 0 .2rem; }
   .buscador { min-width: 0; }
   .fila-moderacion { align-items: flex-start; flex-direction: column; }
 }
+
+.tienda-pagina {padding-top: 2.5rem; padding-bottom: 3rem;}
+.tienda-categoria {font-size: .8rem; color: #64748b;}
+.cantidad-producto {max-width: 9rem;}

@@ -11,3 +11,6 @@
 *.p12
 *.jks
 *.pem
+
+**/coverage/
+**/.scannerwork/

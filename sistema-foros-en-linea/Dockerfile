@@ -5,6 +5,7 @@ COPY nucleo-comun nucleo-comun
 COPY servicio-usuarios servicio-usuarios
 COPY servicio-foro servicio-foro
 COPY servicio-moderacion servicio-moderacion
+COPY reporte-cobertura reporte-cobertura
 ARG MODULO
 RUN --mount=type=cache,target=/root/.m2 mvn -B -pl ${MODULO} -am package -DskipTests
 FROM eclipse-temurin:21-jre

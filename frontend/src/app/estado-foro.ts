@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
-import { Categoria, Comentario, ContenidoModerable, ContenidoTema, Cuenta, Decision, PaginaTemas, Tema, TipoContenido } from './modelo';
+import { Categoria, Comentario, ContenidoModerable, ContenidoTema, Cuenta, Decision, PaginaTemas, Pedido, Producto, Tema, TipoContenido } from './modelo';
 
 interface Sesion {
   token: string;
@@ -127,6 +127,23 @@ export class EstadoForo {
     const ruta = item.temaId === null ? moderacion + '/' + item.id
       : moderacion + '/' + item.temaId + '/comentarios/' + item.id;
     return this.privado(headers => this.http.put<void>(ruta, { oculto: !item.oculto, motivo: motivo.trim() }, { headers }));
+  }
+
+  productos() {
+    return firstValueFrom(this.http.get<Producto[]>('/api/tienda/productos'));
+  }
+
+  comprar(productoId: number, cantidad: number) {
+    return this.privado(headers => this.http.post<Pedido>('/api/tienda/pedidos', { productoId, cantidad }, { headers }));
+  }
+
+  pedidos(administracion: boolean) {
+    const ruta = administracion ? '/api/tienda/administracion/pedidos' : '/api/tienda/pedidos';
+    return this.privado(headers => this.http.get<Pedido[]>(ruta, { headers }));
+  }
+
+  entregar(id: number) {
+    return this.privado(headers => this.http.put<Pedido>('/api/tienda/administracion/pedidos/' + id + '/entregar', {}, { headers }));
   }
 
   private async privado<T>(enviar: (headers: Record<string, string>) => Observable<T>) {

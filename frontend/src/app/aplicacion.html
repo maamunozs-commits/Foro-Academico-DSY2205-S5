@@ -7,8 +7,11 @@
     </a>
     <nav aria-label="Principal">
       <a routerLink="/" routerLinkActive="actual" [routerLinkActiveOptions]="{exact:true}">Temas</a>
+      <a routerLink="/tienda" routerLinkActive="actual">Tienda</a>
       @if (foro.cuenta(); as cuenta) {
+        <a routerLink="/pedidos" routerLinkActive="actual">Mis pedidos</a>
         @if (cuenta.rol === 'ADMINISTRADOR') {
+          <a routerLink="/administrar-pedidos" routerLinkActive="actual">Administrar pedidos</a>
           <a routerLink="/moderacion" routerLinkActive="actual">Moderación</a>
         }
         <a routerLink="/perfil" routerLinkActive="actual">Mi perfil</a>

@@ -16,3 +16,6 @@ if ($LASTEXITCODE -ne 0) { throw 'No se completó la creación de las tablas del
 
 & sqlplus -L -s "MM_FORO/$($env:ORACLE_CLAVE_FORO)@$destinoOracle" "@$directorioSql/04_moderacion.sql"
 if ($LASTEXITCODE -ne 0) { throw 'No se completó la migración de moderación.' }
+
+& sqlplus -L -s "MM_FORO/$($env:ORACLE_CLAVE_FORO)@$destinoOracle" "@$directorioSql/07_tienda.sql"
+if ($LASTEXITCODE -ne 0) { throw "No se completó la instalación de las tablas de tienda." }

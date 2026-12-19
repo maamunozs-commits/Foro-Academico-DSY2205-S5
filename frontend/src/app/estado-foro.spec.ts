@@ -180,4 +180,24 @@ describe('Estado del foro y contratos HTTP', () => {
     expect(mensajeApi(new HttpErrorResponse({ status: 500, error: { mensaje: 'Detalle interno' } }), 'Fallo')).toBe('Fallo');
     expect(mensajeApi(new Error(), 'Fallo')).toBe('Fallo');
   });
+
+  it('consume las APIs de catálogo y pedidos con autenticación', async () => {
+    const foro = TestBed.inject(EstadoForo);
+    const catalogo = foro.productos();
+    http.expectOne('/api/tienda/productos').flush([]);
+    await catalogo;
+    await autenticar(foro);
+    const compra = foro.comprar(1, 2);
+    aceptar('/api/tienda/pedidos', 'POST', {}, {productoId: 1, cantidad: 2});
+    await compra;
+    const propios = foro.pedidos(false);
+    aceptar('/api/tienda/pedidos', 'GET', []);
+    await propios;
+    const todos = foro.pedidos(true);
+    aceptar('/api/tienda/administracion/pedidos', 'GET', []);
+    await todos;
+    const entrega = foro.entregar(2);
+    aceptar('/api/tienda/administracion/pedidos/2/entregar', 'PUT', {}, {});
+    await entrega;
+  });
 });

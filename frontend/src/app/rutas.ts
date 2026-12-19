@@ -22,6 +22,9 @@ export const rutas: Routes = [
   { path: 'publicar', title: 'Publicar tema · Foro Académico', canActivate: [necesitaSesion], loadComponent: () => import('./editor').then(p => p.Editor) },
   { path: 'temas/:id/editar', title: 'Editar tema · Foro Académico', canActivate: [necesitaSesion], loadComponent: () => import('./editor').then(p => p.Editor) },
   { path: 'temas/:id', title: 'Tema · Foro Académico', loadComponent: () => import('./detalle').then(p => p.Detalle) },
+  { path: 'tienda', title: 'Tienda · Foro Académico', loadComponent: () => import('./tienda').then(p => p.Tienda) },
+  { path: 'pedidos', title: 'Mis pedidos · Foro Académico', canActivate: [necesitaSesion], loadComponent: () => import('./tienda').then(p => p.Pedidos) },
+  { path: 'administrar-pedidos', title: 'Pedidos · Administración', data: { administracion: true }, canActivate: [necesitaAdministrador], loadComponent: () => import('./tienda').then(p => p.Pedidos) },
   { path: 'moderacion', title: 'Moderación · Foro Académico', canActivate: [necesitaAdministrador], loadComponent: () => import('./moderacion').then(p => p.Moderacion) },
   { path: '**', redirectTo: '' },
 ];

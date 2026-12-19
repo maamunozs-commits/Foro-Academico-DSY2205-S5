@@ -152,4 +152,44 @@ class PruebasForo {
         cliente.perform(get("/api/temas/1")).andExpect(status().isNotFound());
         cliente.perform(get("/api/temas/1/comentarios")).andExpect(status().isNotFound());
     }
+
+    @Test void moderacionCompleta() throws Exception {
+        String ruta = "/api/interno/moderacion/temas";
+        var admin = sesion("1", "ADMINISTRADOR");
+        var usuario = sesion("3", "USUARIO");
+        String cambio = "{\"oculto\":true,\"motivo\":\"Incumplimiento de normas\"}";
+        cliente.perform(get(ruta).with(usuario)).andExpect(status().isForbidden());
+        cliente.perform(get(ruta).with(admin)).andExpect(status().isOk());
+        cliente.perform(get(ruta).param("pagina","-1").with(admin)).andExpect(status().isBadRequest());
+        cliente.perform(get(ruta+"/comentarios").with(admin)).andExpect(status().isOk());
+        cliente.perform(get(ruta+"/1/comentarios").with(admin)).andExpect(status().isOk());
+        cliente.perform(get(ruta+"/999/comentarios").with(admin)).andExpect(status().isNotFound());
+        cliente.perform(put(ruta+"/1/comentarios/1").with(admin).contentType(MediaType.APPLICATION_JSON).content(cambio))
+                .andExpect(status().isOk());
+        cliente.perform(put(ruta+"/999/comentarios/1").with(admin).contentType(MediaType.APPLICATION_JSON).content(cambio))
+                .andExpect(status().isNotFound());
+        cliente.perform(put(ruta+"/1").with(admin).contentType(MediaType.APPLICATION_JSON).content(cambio))
+                .andExpect(status().isOk());
+        cliente.perform(put(ruta+"/999").with(admin).contentType(MediaType.APPLICATION_JSON).content(cambio))
+                .andExpect(status().isNotFound());
+        cliente.perform(get(ruta+"/historial").with(admin)).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test void editarCategoriaTemaComentario() throws Exception {
+        var admin = sesion("1", "ADMINISTRADOR");
+        cliente.perform(get("/api/categorias/1")).andExpect(status().isOk());
+        cliente.perform(put("/api/categorias/1").with(admin).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"nombre\":\"Programación actualizada\",\"descripcion\":\"Lenguajes y herramientas\"}"))
+            .andExpect(status().isOk());
+        cliente.perform(get("/api/temas/1")).andExpect(status().isOk());
+        cliente.perform(put("/api/temas/1").with(admin).contentType(MediaType.APPLICATION_JSON)
+            .content("{\"titulo\":\"Tema corregido\",\"contenido\":\"Contenido corregido\",\"categoriaId\":1}"))
+            .andExpect(status().isOk());
+        cliente.perform(get("/api/temas/1/comentarios")).andExpect(status().isOk());
+        cliente.perform(put("/api/temas/1/comentarios/1").with(sesion("2","MODERADOR"))
+            .contentType(MediaType.APPLICATION_JSON).content("{\"contenido\":\"Comentario corregido\"}"))
+            .andExpect(status().isOk());
+        cliente.perform(delete("/api/temas/1/comentarios/1").with(sesion("2","MODERADOR")))
+            .andExpect(status().isNoContent());
+    }
 }

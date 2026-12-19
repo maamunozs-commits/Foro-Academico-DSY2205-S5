@@ -64,6 +64,7 @@ public class ConfiguracionSeguridad {
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.GET,
+                                                "/api/tienda/productos",
                                                 "/api/categorias",
                                                 "/api/categorias/*",
                                                 "/api/temas",

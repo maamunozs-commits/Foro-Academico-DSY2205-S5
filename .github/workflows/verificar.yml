@@ -1,7 +1,7 @@
 name: Verificar Foro Académico
 on:
   push:
-    branches: [main, entrega/semana-8]
+    branches: [main, entrega/semana-9]
   pull_request:
 
 permissions:
@@ -51,7 +51,7 @@ jobs:
           ORACLE_CLAVE_ADMIN: IntegracionAdmin2026
           ORACLE_CLAVE_USUARIOS: IntegracionUsuarios2026
           ORACLE_CLAVE_FORO: IntegracionForo2026
-          JWT_SECRETO: EntornoTemporalIntegracionDSY2205Semana8
+          JWT_SECRETO: EntornoTemporalIntegracionDSY2205Semana9
         run: |
           docker compose up -d --build
           for puerto in 8081 8082 8083; do

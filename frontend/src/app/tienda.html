@@ -1,0 +1,38 @@
+<section class="contenedor tienda-pagina">
+  <div class="mb-4">
+    <h1>Tienda académica</h1>
+    <p>Accesorios tecnológicos para estudiar y trabajar.</p>
+  </div>
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+  @if (aviso()) { <div class="alert alert-success" role="status">{{ aviso() }} <a routerLink="/pedidos">Ver mis pedidos</a></div> }
+  <div class="row g-3">
+    @for (item of productos(); track item.id) {
+      <div class="col-12 col-md-6 col-lg-4">
+        <article class="card h-100 border-0 shadow-sm">
+          <div class="card-body">
+            <span class="tienda-categoria">Accesorios tecnológicos</span>
+            <h2 class="h5 mt-2">{{item.nombre}}</h2>
+            <p>{{item.descripcion}}</p>
+            <p class="fw-bold fs-5">{{item.precio | currency:'CLP':'$':'1.0-0'}}</p>
+            @if (foro.cuenta()) { <button class="boton" type="button" (click)="seleccionar(item)">Comprar</button> }
+            @else { <a class="boton" routerLink="/ingresar" [queryParams]="{volver: '/tienda'}">Ingresar para comprar</a> }
+          </div>
+        </article>
+      </div>
+    }
+  </div>
+  @if (producto(); as seleccionado) {
+    <form class="card border-0 shadow-sm p-4 mt-4" (ngSubmit)="comprar()">
+      <h2 class="h4">Confirmar pedido</h2>
+      <p>{{seleccionado.nombre}}</p>
+      <label for="cantidad">Cantidad (1 a 20)</label>
+      <input class="form-control cantidad-producto" id="cantidad" type="number" min="1" max="20" step="1" [formControl]="cantidad">
+      @if (cantidad.touched && cantidad.invalid) { <p class="text-danger">Ingresa una cantidad entera entre 1 y 20.</p> }
+      <p class="mt-3 fw-bold">Total {{seleccionado.precio * cantidad.value | currency:'CLP':'$':'1.0-0'}}</p>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="boton" [disabled]="ocupado()" type="submit">Simular pago</button>
+        <button class="btn btn-outline-secondary" [disabled]="ocupado()" type="button" (click)="producto.set(null)">Cancelar</button>
+      </div>
+    </form>
+  }
+</section>
