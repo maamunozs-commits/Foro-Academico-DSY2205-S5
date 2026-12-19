@@ -1866,6 +1866,316 @@
           }
         }
       ]
+    },
+    {
+      "name": "Tienda: consultar cinco productos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{url_foro}}/api/tienda/productos",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Cinco productos', () => pm.expect(pm.response.json().length).to.eql(5));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda: rechazar compra sin cuenta",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{url_foro}}/api/tienda/pedidos",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"productoId\": 1, \"cantidad\": 2}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda: validar cantidad",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{url_foro}}/api/tienda/pedidos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token_usuario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"productoId\": 1, \"cantidad\": 0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 400', function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda: registrar pago simulado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{url_foro}}/api/tienda/pedidos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token_usuario}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"productoId\": 1, \"cantidad\": 2}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 201', function () { pm.response.to.have.status(201); });",
+              "pm.collectionVariables.set('pedido_s9', pm.response.json().id);",
+              "pm.test('Total y estado definidos en backend', () => { pm.expect(pm.response.json().total).to.eql(67980); pm.expect(pm.response.json().estado).to.eql('PAGADO'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda: consultar pedido propio",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{url_foro}}/api/tienda/pedidos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token_usuario}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('El pedido existe', () => pm.expect(pm.response.json().some(p => p.id == pm.collectionVariables.get('pedido_s9'))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda: impedir gestión por cliente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{url_foro}}/api/tienda/administracion/pedidos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token_usuario}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 403', function () { pm.response.to.have.status(403); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda: consultar administración",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{url_foro}}/api/tienda/administracion/pedidos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token_administrador}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('El pedido está en administración', () => pm.expect(pm.response.json().some(p => p.id == pm.collectionVariables.get('pedido_s9'))).to.be.true);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda: registrar entrega",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{url_foro}}/api/tienda/administracion/pedidos/{{pedido_s9}}/entregar",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token_administrador}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Pedido entregado', () => pm.expect(pm.response.json().estado).to.eql('ENTREGADO'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tienda: comprobar estado del pedido",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{url_foro}}/api/tienda/pedidos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token_usuario}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Respuesta HTTP 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Estado actualizado para el cliente', () => pm.expect(pm.response.json().find(p => p.id == pm.collectionVariables.get('pedido_s9')).estado).to.eql('ENTREGADO'));"
+            ]
+          }
+        }
+      ]
     }
   ],
   "event": [
