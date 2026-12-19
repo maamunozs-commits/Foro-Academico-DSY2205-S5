@@ -36,6 +36,71 @@ jobs:
       - name: Empaquetar arquetipo
         run: mvn -B -ntp -f arquetipo-servicio/pom.xml package
 
+  sonar:
+    name: Analizar cobertura en SonarQube
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Generar informes LCOV y JaCoCo
+        run: |
+          cd frontend
+          npm ci
+          CHROME_BIN="$(command -v google-chrome)" npm test -- --no-watch
+          cd ..
+          mvn -B -ntp -f sistema-foros-en-linea/pom.xml verify
+      - name: Importar cobertura y guardar métricas
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo sysctl -w vm.max_map_count=524288
+          docker run -d --name sonar-evaluacion -p 127.0.0.1:9000:9000 sonarqube:community
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:9000/api/system/status | jq -e '.status=="UP"' > /dev/null; then break; fi
+            sleep 5
+          done
+          curl -fsS http://127.0.0.1:9000/api/system/status | jq -e '.status=="UP"'
+          password="$(openssl rand -hex 24)Aa1!"
+          curl -fsS -u admin:admin -X POST http://127.0.0.1:9000/api/users/change_password \
+            --data-urlencode login=admin --data-urlencode previousPassword=admin --data-urlencode "password=$password"
+          export SONAR_HOST_URL=http://127.0.0.1:9000
+          SONAR_TOKEN=$(curl -fsS -u "admin:$password" -X POST "$SONAR_HOST_URL/api/user_tokens/generate" --data-urlencode name=eft-s9 | jq -r '.token')
+          echo "::add-mask::$SONAR_TOKEN"
+          export SONAR_TOKEN
+          mkdir -p evidencia-sonar
+          for sitio in frontend sistema-foros-en-linea; do
+            (
+              cd "$sitio"
+              npx --yes @sonar/scan@5.1.0
+              task=$(sed -n 's/^ceTaskId=//p' .scannerwork/report-task.txt)
+              for i in $(seq 1 90); do
+                estado=$(curl -fsS -u "$SONAR_TOKEN:" "$SONAR_HOST_URL/api/ce/task?id=$task" | jq -r '.task.status')
+                if [ "$estado" = SUCCESS ]; then break; fi
+                if [ "$estado" = FAILED ] || [ "$estado" = CANCELED ]; then exit 1; fi
+                sleep 5
+              done
+              test "$estado" = SUCCESS
+              key=$(sed -n 's/^sonar.projectKey=//p' sonar-project.properties | tr -d '\r')
+              curl -fsS -u "$SONAR_TOKEN:" "$SONAR_HOST_URL/api/measures/component?component=$key&metricKeys=coverage,line_coverage,branch_coverage,lines_to_cover,uncovered_lines" | tee "../evidencia-sonar/$sitio.json"
+            )
+          done
+      - name: Conservar medidas de SonarQube
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reporte-sonarqube-s9
+          path: evidencia-sonar
+
   contenedores:
     name: Ejecutar Docker y la colección Postman
     runs-on: ubuntu-latest
