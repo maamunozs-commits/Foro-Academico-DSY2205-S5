@@ -3,7 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { EstadoForo, mensajeApi } from './estado-foro';
-import { Pedido, Producto } from './modelo';
+import { fechaUtc, Pedido, Producto } from './modelo';
 
 @Component({
   imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
@@ -50,6 +50,7 @@ export class Tienda implements OnInit {
   templateUrl: './pedidos.html'
 })
 export class Pedidos implements OnInit {
+  readonly fechaUtc = fechaUtc;
   readonly foro = inject(EstadoForo);
   readonly administracion = inject(ActivatedRoute).snapshot.data['administracion'] === true;
   readonly pedidos = signal<Pedido[]>([]);

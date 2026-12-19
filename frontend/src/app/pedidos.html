@@ -10,7 +10,7 @@
             <h2 class="h5">Pedido #{{pedido.id}}</h2>
             <strong>{{pedido.productoNombre}}</strong>
             <p class="mb-1">{{pedido.cantidad}} unidad(es) · {{pedido.total | currency:'CLP':'$':'1.0-0'}}</p>
-            <p class="mb-2">{{pedido.fecha | date:'dd/MM/yyyy HH:mm':'UTC'}}</p>
+            <p class="mb-2">{{fechaUtc(pedido.fecha) | date:'dd/MM/yyyy HH:mm'}}</p>
             @if (administracion) { <p>Usuario #{{pedido.usuarioId}}</p> }
             <span class="badge text-bg-success">{{pedido.estado}}</span>
             @if (administracion && pedido.estado === 'PAGADO') {
